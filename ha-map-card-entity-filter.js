@@ -19,6 +19,7 @@ const CLOSE_ICON_SVG =
 
 const SCOPED_CSS = `
 .hmef-root {
+  pointer-events: auto;
   font-family: var(--paper-font-body1_-_font-family, Roboto, system-ui, -apple-system, sans-serif);
   font-size: 13px;
   line-height: 1.35;
@@ -556,15 +557,23 @@ export default function (L, pluginBase, Logger) {
       return { visible, total };
     }
 
+    _syncRootClasses() {
+      if (!this._rootEl) {
+        return;
+      }
+      this._rootEl.classList.add("hmef-root");
+      this._rootEl.classList.toggle("hmef-dark", this._isDarkMode());
+    }
+
     _buildControlDom() {
       const root = document.createElement("div");
-      root.className = this._isDarkMode() ? "hmef-root hmef-dark" : "hmef-root";
 
       const styleEl = document.createElement("style");
       styleEl.textContent = SCOPED_CSS;
       root.appendChild(styleEl);
 
       this._rootEl = root;
+      this._syncRootClasses();
       this._renderContent();
 
       L.DomEvent.disableClickPropagation(root);
@@ -579,9 +588,7 @@ export default function (L, pluginBase, Logger) {
       if (!this._rootEl) {
         return;
       }
-      this._rootEl.className = this._isDarkMode()
-        ? "hmef-root hmef-dark"
-        : "hmef-root";
+      this._syncRootClasses();
 
       // Preserve the first child (<style>) and rebuild UI nodes
       while (this._rootEl.childNodes.length > 1) {
@@ -765,11 +772,7 @@ export default function (L, pluginBase, Logger) {
     }
 
     _syncDomStates() {
-      if (this._rootEl) {
-        this._rootEl.className = this._isDarkMode()
-          ? "hmef-root hmef-dark"
-          : "hmef-root";
-      }
+      this._syncRootClasses();
 
       if (this._countPillEl) {
         const { visible, total } = this._getCounts();

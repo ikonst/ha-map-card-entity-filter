@@ -16,8 +16,20 @@ class FakeElement {
     this.attributes = {};
     this.childNodes = [];
     this.listeners = {};
+    this._classes = new Set();
     this.classList = {
-      contains: (cls) => this.className.split(/\s+/).includes(cls),
+      contains: (cls) => this._classes.has(cls) || this.className.split(/\s+/).includes(cls),
+      add: (...cls) => {
+        for (const c of cls) this._classes.add(c);
+        this.className = Array.from(this._classes).join(" ");
+      },
+      toggle: (cls, force) => {
+        const shouldHave = force !== undefined ? Boolean(force) : !this._classes.has(cls);
+        if (shouldHave) this._classes.add(cls);
+        else this._classes.delete(cls);
+        this.className = Array.from(this._classes).join(" ");
+        return shouldHave;
+      },
     };
   }
   appendChild(child) {
@@ -193,6 +205,7 @@ function createFakeEnvironment({ entityConfigs, hassStates, initialRange } = {})
           }
           addTo(map) {
             this.el = proto.onAdd.call(this, map);
+            this.el.classList.add("leaflet-control");
             addedControls.push(this);
             return this;
           }
@@ -306,6 +319,18 @@ test("applies default visibility, group tri-state toggle, localStorage, date rep
   assert.equal(env.spreadMarkersService.updates, 1);
 
   const root = env.addedControls[0].el;
+  await plugin.update();
+  assert.equal(root.classList.contains("leaflet-control"), true);
+  assert.equal(root.classList.contains("hmef-root"), true);
+
+  // Collapse and re-expand must keep leaflet-control intact
+  const closeBtn = root.findAll((el) => el.className === "hmef-close-btn")[0];
+  closeBtn.dispatch("click");
+  assert.equal(root.classList.contains("leaflet-control"), true);
+  const toggleBtn = root.findAll((el) => el.className === "hmef-toggle-btn")[0];
+  toggleBtn.dispatch("click");
+  assert.equal(root.classList.contains("leaflet-control"), true);
+
   const groupCheckboxes = root.findAll(
     (el) => el.tagName === "LABEL" && el.className.includes("hmef-group-row")
   ).map((row) => row.childNodes[0]);
